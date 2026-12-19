@@ -10,7 +10,7 @@ st.set_page_config(
 )
 
 
-from firebase_helpers import firebase_auth, save_checkin, load_checkins
+from firebase_helpers import firebase_auth, save_checkin, load_checkins, save_daily_activity, load_daily_activities
 
 # ---------- USER AUTHENTICATION ----------
 
@@ -59,6 +59,82 @@ st.sidebar.write(f"Signed in as {st.session_state['user']['email']}")
 if st.sidebar.button("Log out"):
     del st.session_state["user"]
     st.rerun()
+
+
+# ---------- DAILY ACTIVITY JOURNAL ----------
+
+st.divider()
+st.header("Your Daily Activity Journal")
+st.write("Keep track of the activities that make up your day.")
+
+with st.form("daily_activity_form", clear_on_submit=True):
+
+    activity_name = st.text_input(
+        "What did you do?",
+        placeholder="e.g. Studied economics"
+    )
+
+    duration = st.number_input(
+        "How long did it take? (hours)",
+        min_value=0.0,
+        max_value=24.0,
+        step=0.5
+    )
+
+    activity_category = st.selectbox(
+        "Which area does this activity belong to?",
+        [
+            "Education & Career",
+            "Health & Wellbeing",
+            "Relationships",
+            "Personal Development",
+            "Recreation & Creativity",
+            "Spirituality & Purpose"
+        ]
+    )
+
+    activity_date = st.date_input("Date")
+
+    daily_submitted = st.form_submit_button("Save activity")
+
+if daily_submitted:
+    if not activity_name.strip() or duration <= 0:
+        st.error("Please enter an activity and a duration greater than zero.")
+    else:
+        try:
+            save_daily_activity(
+                st.session_state["user"],
+                activity_name,
+                duration,
+                activity_category,
+                activity_date
+            )
+            st.success("Activity saved!")
+        except Exception as e:
+            st.error(f"Could not save activity: {e}")
+
+st.subheader("Your saved activities")
+
+try:
+    activities = load_daily_activities(st.session_state["user"])
+
+    if activities:
+        for activity in activities:
+            fields = activity.get("fields", {})
+            name = fields.get("activityName", {}).get("stringValue", "")
+            hours = fields.get("duration", {}).get("doubleValue", 0)
+            category = fields.get("category", {}).get("stringValue", "")
+            date = fields.get("activityDate", {}).get("stringValue", "")
+
+            st.write(f"**{name}** — {hours} hours")
+            st.caption(f"{category} · {date}")
+            st.divider()
+    else:
+        st.info("No activities recorded yet.")
+
+except Exception as e:
+    st.error(f"Could not load activities: {e}")
+
 
 # ---------- COLOURS ----------
 BG = "#F8F5EF"
