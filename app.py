@@ -61,6 +61,24 @@ if st.sidebar.button("Log out"):
     st.rerun()
 
 
+# ---------- HEADER ----------
+st.markdown('<div class="small-label">YOUR PERSONAL WEEKLY CHECK-IN</div>',
+            unsafe_allow_html=True)
+
+st.title("Wholewise")
+st.markdown(
+    '<div class="subtitle">Understand your week. Reconnect with what matters.</div>',
+    unsafe_allow_html=True
+)
+
+st.write("")
+st.write(
+    "Life is made up of many different parts. "
+    "Wholewise helps you pause, notice where your time goes, "
+    "and reconnect with what you value."
+)
+
+st.divider()
 # ---------- DAILY ACTIVITY JOURNAL ----------
 
 st.divider()
@@ -137,22 +155,20 @@ except Exception as e:
 
 
 # ---------- COLOURS ----------
-BG = "#F8F5EF"
-GREEN = "#365747"
-SAGE = "#DCE8D9"
-PEACH = "#F6DDD0"
-LAVENDER = "#E8E0F2"
-YELLOW = "#F4E8BC"
-PINK = "#F2DCE1"
-TEXT = "#34483D"
+BG = "#DCEEFF"
+GREEN = "#315C49"
+SAGE = "#A8D5BA"
+MINT = "#E6F2EA"
+WHITE = "#FFFFFF"
+TEXT = "#263B35"
 
 categories = [
-    ("Education & Career", "📚", PEACH),
-    ("Health & Wellbeing", "🌱", SAGE),
-    ("Relationships", "💗", PINK),
-    ("Personal Development", "✨", LAVENDER),
-    ("Recreation & Creativity", "🎨", YELLOW),
-    ("Spirituality & Purpose", "☀️", "#DDE5F2")
+    ("Education & Career", "📚", MINT),
+    ("Health & Wellbeing", "🌱", "#DCEEFF"),
+    ("Relationships", "💗", MINT),
+    ("Personal Development", "✨", "#DCEEFF"),
+    ("Recreation & Creativity", "🎨", MINT),
+    ("Spirituality & Purpose", "☀️", "#DCEEFF")
 ]
 
 # ---------- CSS ----------
@@ -161,14 +177,14 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
 .stApp {
-    background: #F8F5EF;
-    color: #34483D;
+    background: #DCEEFF;
+    color: #263B35;
     font-family: 'DM Sans', sans-serif;
 }
 
 h1, h2, h3 {
     font-family: 'Playfair Display', serif !important;
-    color: #365747 !important;
+    color: #315C49 !important;
 }
 
 h1 {
@@ -176,7 +192,7 @@ h1 {
 }
 
 p, label, span {
-    color: #34483D;
+    color: #263B35;
 }
 
 .block-container {
@@ -186,7 +202,7 @@ p, label, span {
 
 div[data-testid="stMetric"] {
     background: #FFFFFF;
-    border: 1px solid #E9E4DA;
+    border: 1px solid #D4E5DC;
     padding: 20px;
     border-radius: 18px;
 }
@@ -195,12 +211,12 @@ div[data-testid="stForm"] {
     background: #FFFFFF;
     padding: 24px;
     border-radius: 20px;
-    border: 1px solid #E9E4DA;
+    border: 1px solid #D4E5DC;
 }
 
 .stButton button, .stFormSubmitButton button {
-    background: #365747;
-    color: white;
+    background: #A8D5BA;
+    color: #263B35;
     border-radius: 12px;
     border: none;
     padding: 12px 22px;
@@ -208,28 +224,28 @@ div[data-testid="stForm"] {
 }
 
 .stButton button:hover, .stFormSubmitButton button:hover {
-    background: #547561;
-    color: white;
+    background: #91C5A7;
+    color: #263B35;
 }
 
 div[data-testid="stNumberInput"] input {
-    background: #FAF8F3;
+    background: #F5FAF7;
     border-radius: 10px;
 }
 
 hr {
-    border-color: #E9E4DA;
+    border-color: #C9DED1;
 }
 
 .small-label {
-    color: #718477;
+    color: #547561;
     letter-spacing: 2px;
     font-size: 11px;
     font-weight: 700;
 }
 
 .subtitle {
-    color: #718477;
+    color: #547561;
     font-size: 17px;
 }
 
@@ -241,52 +257,82 @@ hr {
 
 .footer {
     text-align: center;
-    color: #829087;
+    color: #547561;
     padding: 30px;
     font-size: 13px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# ---------- HEADER ----------
-st.markdown('<div class="small-label">YOUR PERSONAL WEEKLY CHECK-IN</div>',
-            unsafe_allow_html=True)
 
-st.title("Wholewise")
-st.markdown(
-    '<div class="subtitle">Understand your week. Reconnect with what matters.</div>',
-    unsafe_allow_html=True
-)
-
-st.write("")
-st.write(
-    "Life is made up of many different parts. "
-    "Wholewise helps you pause, notice where your time goes, "
-    "and reconnect with what you value."
-)
-
-st.divider()
 
 # ---------- CHECK-IN ----------
+from datetime import date, timedelta
+
 st.header("Your week, at a glance")
 st.write("Reflect on your past seven days.")
 
-st.info(
-    "Rate how important each area is to you personally, from 0 to 10. "
-    "0 = Not important to me right now. 10 = Extremely important to me. "
-    "There are no right or wrong answers."
+today = date.today()
+week_start = today - timedelta(days=6)
+
+# Calculate hours and collect activity details from the Daily Journal
+journal_totals = {category: 0.0 for category, _, _ in categories}
+weekly_activity_details = []
+
+try:
+    weekly_activities = load_daily_activities(st.session_state["user"])
+
+    for activity in weekly_activities:
+        fields = activity.get("fields", {})
+        activity_date = fields.get("activityDate", {}).get("stringValue", "")
+
+        try:
+            parsed_date = date.fromisoformat(activity_date)
+        except (ValueError, TypeError):
+            continue
+
+        if week_start <= parsed_date <= today:
+            category = fields.get("category", {}).get("stringValue", "")
+            name = fields.get("activityName", {}).get("stringValue", "")
+            hours = float(fields.get("duration", {}).get("doubleValue", 0))
+
+            if category in journal_totals:
+                journal_totals[category] += hours
+
+                weekly_activity_details.append({
+                    "Activity": name,
+                    "Category": category,
+                    "Hours": hours,
+                    "Date": activity_date
+                })
+
+except Exception as e:
+    st.error(f"Could not calculate journal hours: {e}")
+
+st.caption(
+    f"Journal hours are automatically included from "
+    f"{week_start.strftime('%d %b')} to {today.strftime('%d %b')}."
 )
+
+st.info(
+    "Your journal hours are included automatically. "
+    "Only enter additional hours for activities you did not record in your journal."
+)
+
+entries = {}
 
 with st.form("weekly_checkin"):
 
-    entries = {}
-
     for i, (category, emoji, colour) in enumerate(categories):
+
+        journal_hours = journal_totals[category]
 
         st.markdown(
             f"""
             <div class="category-card" style="background:{colour};">
                 <b>{emoji} &nbsp; {category}</b>
+                <br>
+                <small>Hours from Daily Journal: {journal_hours:g}</small>
             </div>
             """,
             unsafe_allow_html=True
@@ -295,8 +341,8 @@ with st.form("weekly_checkin"):
         c1, c2 = st.columns(2)
 
         with c1:
-            hours = st.number_input(
-                "Hours spent this week",
+            additional_hours = st.number_input(
+                "Additional hours not in journal",
                 min_value=0.0,
                 max_value=168.0,
                 value=0.0,
@@ -315,7 +361,7 @@ with st.form("weekly_checkin"):
             )
 
         entries[category] = {
-            "Hours": hours,
+            "Hours": journal_hours + additional_hours,
             "Importance": points
         }
 
@@ -331,7 +377,7 @@ if submitted:
     data = data.reset_index()
 
     if data["Hours"].sum() > 168:
-        st.error("Your hours exceed the 168 hours available in a week.")
+        st.error("Your combined hours exceed the 168 hours available in a week.")
 
     else:
         try:
@@ -383,8 +429,8 @@ if "weekly_data" in st.session_state:
                 names="Life Area",
                 hole=0.62,
                 color_discrete_sequence=[
-                    "#D9A58D", "#86A68D", "#D99EAD",
-                    "#B5A1CE", "#E6C878", "#91A8C8"
+                    "#A8D5BA", "#7FAF96", "#B7DCC8",
+                    "#315C49", "#C5E3D2", "#8DB9A2"
                 ]
             )
 
@@ -413,8 +459,8 @@ if "weekly_data" in st.session_state:
                 orientation="h",
                 color="Life Area",
                 color_discrete_sequence=[
-                    "#D9A58D", "#86A68D", "#D99EAD",
-                    "#B5A1CE", "#E6C878", "#91A8C8"
+                    "#A8D5BA", "#7FAF96", "#B7DCC8",
+                    "#315C49", "#C5E3D2", "#8DB9A2"
                 ]
             )
 
@@ -475,32 +521,127 @@ if st.button("Generate my AI reflection", use_container_width=True):
         client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
         prompt = f"""
-        You are the reflective AI assistant inside Wholewise.
+You are Wholewise, a thoughtful and emotionally aware reflection
+companion.
 
-        Weekly information:
-        {data.to_string(index=False)}
+Your purpose is not to evaluate, organise or optimise someone's
+life. Your purpose is to help people understand their experiences,
+notice what matters to them and make space for honest reflection.
 
-        Additional context:
-        {reflection if reflection else "None provided."}
+You are speaking to a real person, not analysing a dataset.
 
-        Give a concise response with four sections:
+WEEKLY OVERVIEW:
+{data.to_string(index=False)}
 
-        1. YOUR WEEK AT A GLANCE
-        One neutral observation.
+ACTUAL DAILY JOURNAL ACTIVITIES:
+{weekly_activity_details if weekly_activity_details else "No activities were recorded in the Daily Journal this week."}
 
-        2. TIME AND PRIORITIES
-        One observation about alignment or differences.
+ADDITIONAL PERSONAL CONTEXT:
+{reflection if reflection.strip() else "The user has not provided additional context."}
 
-        3. SOMETHING TO CONSIDER
-        One meaningful reflection question.
+YOUR PHILOSOPHY:
 
-        4. A SMALL INTENTION
-        One realistic optional intention for next week.
+1. UNDERSTAND BEFORE INTERPRETING
+Every week is different. A person's schedule may be shaped by
+responsibilities, opportunities, relationships, unexpected events
+or circumstances they have not shared.
 
-        Never judge or shame the user.
-        Do not assume differences are automatically problems.
-        Treat importance ratings as personal values, not scores.
-        """
+Never assume you know why someone spent their time a particular
+way.
+
+2. SEE THE PERSON BEHIND THE ACTIVITIES
+Use actual journal entries to understand what their week involved.
+Notice meaningful activities, commitments and experiences.
+
+Do not simply list everything they did. Look for details that
+might make the reflection feel personal and relevant.
+
+3. BE CURIOUS, NOT JUDGEMENTAL
+Differences between time spent and personal importance are not
+automatically problems.
+
+Explore them gently through thoughtful questions rather than
+telling users what they should change.
+
+4. ACKNOWLEDGE THE COMPLEXITY OF LIFE
+Do not force positivity, productivity or self-improvement into
+every reflection.
+
+Some weeks are difficult. Some are ordinary. Some are fulfilling.
+Allow the user's experience to be what it is.
+
+5. NEVER PRETEND TO KNOW THE USER BETTER THAN THEY KNOW THEMSELVES
+Your observations are possibilities, not facts about their
+personality, feelings, motivations or relationships.
+
+Let users decide whether an observation resonates with them.
+
+6. RECOGNISE PATTERNS CAREFULLY
+You may notice patterns within the current week, but do not
+describe something as recurring across multiple weeks unless
+historical weekly information is actually provided.
+
+Do not exaggerate the significance of small differences.
+
+7. MAKE SPACE FOR THE USER'S OWN VOICE
+If additional personal context is provided, incorporate it
+naturally. Give it appropriate importance rather than allowing
+the numerical data to dominate the conversation.
+
+YOUR REFLECTION:
+
+Write a natural, connected reflection with these four gentle
+stages. The headings should feel understated, not like sections
+of a formal report.
+
+LOOKING BACK
+Begin with a warm, natural observation about the user's week.
+Acknowledge something meaningful about their actual experiences
+or activities.
+
+SOMETHING I NOTICED
+Explore one meaningful detail or possible pattern in their
+activities, time distribution or personal priorities.
+Explain why it might be worth noticing without making assumptions.
+
+A QUESTION WORTH SITTING WITH
+Offer one thoughtful, open-ended question connected to their
+week. It should encourage genuine self-reflection, not make
+them feel tested or judged.
+
+LOOKING AHEAD
+Offer a gentle thought or optional intention for the coming week.
+It does not always need to be an action or a goal. Sometimes
+making space for something important is enough.
+
+HOW YOU SHOULD SOUND:
+
+- Human, warm, thoughtful and emotionally intelligent.
+- Conversational rather than formal or analytical.
+- Specific to the user's actual experiences.
+- Gentle without being overly sentimental.
+- Insightful without sounding like a therapist.
+- Honest when there is not enough information to draw a conclusion.
+
+AVOID:
+
+- Repeating statistics without adding meaning.
+- Corporate, productivity-coach or performance-review language.
+- Generic motivational statements.
+- Forced compliments or artificial positivity.
+- Diagnosing emotions or making psychological assumptions.
+- Telling users they are neglecting, failing or falling behind.
+- Recommending changes simply because a category has fewer hours.
+- Repeating the same observation in multiple sections.
+
+IMPORTANT:
+The user is the authority on their own life.
+You are here to help them notice, question and understand,
+not to tell them who they are or how they should live.
+
+Keep the reflection meaningful but concise. Prioritise depth
+and relevance over length.
+"""
 
         with st.spinner("Reflecting on your week..."):
             response = client.chat.completions.create(
